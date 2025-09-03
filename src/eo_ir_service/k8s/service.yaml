@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: eo-ir-service
+  namespace: walaris
+  labels:
+    app.kubernetes.io/name: eo-ir-service
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: eo-ir-service
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080

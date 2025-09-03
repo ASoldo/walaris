@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eo-ir-service
+  namespace: walaris
+  labels:
+    app.kubernetes.io/name: eo-ir-service
+    app.kubernetes.io/part-of: walaris
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: eo-ir-service
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: eo-ir-service
+        app.kubernetes.io/part-of: walaris
+    spec:
+      volumes:
+        - name: tmp
+          emptyDir: {}
+      containers:
+        - name: eo-ir-service
+          image: walaris/eo-ir-service:dev-1
+          imagePullPolicy: IfNotPresent
+          command: ["/app/.venv/bin/python"]
+          args: ["-m","uvicorn","eo_ir_service:app","--host=0.0.0.0","--port=8080"]
+          ports:
+            - containerPort: 8080
+          env:
+            - { name: VIDEO_URL, value: "" }
+            - { name: DET_THRESHOLD,  value: "0.2" }
+            - { name: EMA_ALPHA,      value: "0.05" }
+            - { name: EVENT_PERIOD,   value: "0.5" }
+            - { name: CAM_DEVICE,     value: "-1" }
+            - { name: CAM_W,          value: "640" }
+            - { name: CAM_H,          value: "480" }
+            - { name: CAM_FPS,        value: "15" }
+            - { name: FAIL_ON_NO_CAMERA, value: "false" }
+          readinessProbe:
+            httpGet: { path: /status, port: 8080 }
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 6
+          livenessProbe:
+            httpGet: { path: /status, port: 8080 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
